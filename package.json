@@ -1,0 +1,1 @@
+{"name":"zhiyu","version":"0.3.1","private":true,"type":"module","scripts":{"test":"node --test","deploy":"wrangler deploy","dev":"wrangler dev","migrate":"wrangler d1 migrations apply zy-study --remote"}}

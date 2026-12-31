@@ -1,0 +1,11 @@
+{
+  "name": "zy",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-30",
+  "workers_dev": true,
+  "preview_urls": false,
+  "d1_databases": [
+    {"binding":"DB","database_name":"zy-study","database_id":"29aa9cc8-c51c-4259-b660-dbae9e147dc9","migrations_dir":"drizzle"}
+  ],
+  "observability": {"enabled":false}
+}

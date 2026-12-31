@@ -1,0 +1,73 @@
+<!doctype html><html lang=zh-CN><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>知屿 · 四科探索</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f5ef;color:#193933;font:16px/1.6 system-ui}main{max-width:940px;margin:auto;padding:18px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:7px}header{font-size:23px;font-weight:850}small{font-size:13px;font-weight:500;color:#59736a}button{font:inherit;cursor:pointer;color:inherit;background:white;border:1px solid #d7e0da;border-radius:14px;padding:11px}button:hover{border-color:#13816d}nav{margin:20px 0}nav button{flex:1;font-weight:650;padding:10px 0}button.on{background:#154d42;color:white}h1{font-size:26px;margin:5px 0}p{margin:8px 0 14px}article,aside{background:white;border-radius:22px;padding:19px}section{display:grid;grid-template-columns:1.5fr 1fr;gap:14px}svg{display:block;width:100%;border-radius:16px;margin:13px 0}input{width:100%;accent-color:#14765d;height:30px}#controls button{flex:1}aside button{display:block;width:100%;text-align:left;margin:9px 0}b{color:#15765e}#out{background:#eaf4eb;padding:14px;border-radius:14px}#out:empty{display:none}#mode{font-size:14px;padding:7px 13px}footer{margin:17px 0;color:#59736a;font-size:13px} @media(max-width:720px){section{display:block}aside{margin-top:12px}main{padding:12px}article,aside{padding:14px}svg{max-height:255px;background:#102837}}
+</style><main><header>◈ 知屿 <button id=mode onclick="fast=!fast;render()">切换速练</button></header><nav id=tabs></nav><section><article id=lab><small id=place></small><h1 id=title></h1><div id=hint></div><svg id=scene viewBox="0 0 400 232"></svg><div id=controls class=row></div><p id=read></p></article><aside><small id=step></small><h1 id=quest style="font-size:20px"></h1><div id=opts></div><div id=out></div></aside></section><footer id=foot></footer></main>
+<script>
+const $=id=>document.getElementById(id),names=['物理','数学','化学','生物'],data=[
+['电场观测站','零电势处，电场也为零吗？','两枚等量点电荷相距 2 m。切换右侧电荷，观察中点 P。','左正右负、等量时，中点的合场强如何？','向左|为零|向右',2,'正电荷的场向外，负电荷的场向内。中点两场都向右，电势却正负抵消。','换成两个等量正电荷，取无穷远电势为零，中点如何？','场强为零，电势为正|两者均为零|场强向右',0,'场强是矢量，方向相反就可能抵消。电势是标量，两份正电势相加。取无穷远为零。'],
+['椭圆星轨','两条斜率，能锁定一条弦吗？','拖动 M。椭圆 x²/4 + y² = 1 上，B 为左顶点，保持两条斜率之积为 −1/4。','椭圆 x²/4 + y² = 1 的左顶点为 B，弦端点满足 kBM·kBN = −1/4。直线 MN 始终经过哪里？','右焦点|中心 O|上顶点',1,'设 M=(x,y)，它的对径点为 (−x,−y)。从 B 连向这两点，斜率积为 −y²/(4−x²)=−1/4。过 B 的对应斜率唯一，所以 N 就是对径点。','换成 x²/9 + y²/4 = 1，仍过中心时斜率积是多少？','−4/9|−2/3|−9/4',0,'把 y²=4(9−x²)/9 代入 −y²/(9−x²)，得到 −4/9。左右顶点处原斜率条件不成立。'],
+['钢铁港','哪一杯会先变红褐色？','向两杯溶液加入足量 NaOH，切换观察时刻。','加入足量 NaOH，哪种离子直接生成红褐色沉淀？','Fe²⁺|Fe³⁺|两者都是',1,'Fe³⁺ + 3OH⁻ → Fe(OH)₃↓。Fe²⁺ 先生成白色 Fe(OH)₂，接触空气后迅速变灰绿色，最后变红褐色。','想让白色沉淀保持更久，应怎样做？','搅拌通气|加入氧化剂|除去溶解氧并隔绝空气',2,'关键是减少氧气。4Fe(OH)₂ + O₂ + 2H₂O → 4Fe(OH)₃。颜色相同，形成路径可以不同。'],
+['种子温室','谁让种子醒来？','观察对这两种激素敏感的休眠种子。水、温度和氧气均适宜。','哪种激素通常有助于解除种子休眠？','赤霉素|脱落酸|乙烯',0,'把赤霉素和萌发联系起来，把脱落酸和维持休眠联系起来。图中表示作用趋势。','遇到干旱，哪种激素能促进气孔关闭？','赤霉素|脱落酸|细胞分裂素',1,'脱落酸促进气孔关闭，减少蒸腾失水。把休眠的种子和关闭的气孔放在同一幅画面里回忆。']]
+let i=0,v=0,q=0,fast=false,done={},saved=true
+try{done=JSON.parse(localStorage.zhiyu1||'{}')}catch{saved=false}
+function go(j){i=j;q=0;v=i==1?43:0;render()}
+function render(){let d=data[i];$('tabs').innerHTML=names.map((n,j)=>'<button class="'+(i==j?'on':'')+'" onclick="go('+j+')">'+n+(done[j]?' ✓':'')+'</button>').join('');$('mode').innerText=fast?'返回探索':'切换速练';$('lab').hidden=fast;document.querySelector('section').style.gridTemplateColumns=fast?'1fr':'';$('place').innerText='0'+(i+1)+'  /  '+d[0];$('title').innerText=d[1];$('hint').innerText=d[2];$('controls').innerHTML=i==1?'<input aria-label="M 的参数角" type=range min=4 max=176 value="'+v+'" oninput="v=+this.value;draw()">':['异号|同号','','刚生成|短暂接触空气|充分氧化','赤霉素|脱落酸'][i].split('|').map((n,j)=>'<button onclick="v='+j+';draw()">'+n+'</button>').join('');draw();ask()}
+function ask(){let d=data[i],k=3+4*q;$('step').innerText=(q?'02 / 换个条件':'01 / 先做判断')+' · '+d[0];$('quest').innerText=d[k];$('opts').innerHTML=d[k+1].split('|').map((a,j)=>'<button onclick="answer('+j+')">'+['A','B','C'][j]+'　'+a+'</button>').join('');$('out').innerHTML='';$('foot').innerText='✓ 表示已答对该区两题 · '+(saved?'进度仅保存在当前浏览器':'当前仅保留本次进度')}
+function answer(j){let d=data[i],k=5+4*q,ok=d[k]==j;if(ok&&q){done[i]=1;try{localStorage.zhiyu1=JSON.stringify(done)}catch{saved=false}render()}
+$('out').innerHTML=ok?'<b>答对了</b><p>'+d[k+1]+'</p><button class=on onclick="'+(q?'go((i+1)%4)':'q=1;v=i==0?1:v;render()')+'">'+(q?'前往'+names[(i+1)%4]:'试试新条件')+' →</button>':'再想一下。'+[['在 P 放一个正试探电荷，谁推它，谁拉它？','两边的电势都是正值。'],['看几条浅色弦的交点。','先把 y² 用 x² 表示。'],['注意“直接”两个字。','白色沉淀为什么会变色？'],['观察哪一侧长出了幼苗。','想想哪种激素还维持休眠。']][i][q]+'<button onclick="fast=false;render()">回到实验</button>'}
+function draw(){document.querySelectorAll('#controls button').forEach((b,j)=>b.className=j==v?'on':'')
+let s='<rect width="400" height="232" fill="'+['#102837','#211e43','#342738','#103c35'][i]+'"/>',r='',c='#74f0cd',w='#ffc47b'
+function line(x,y,a,b,color=c,width=2){s+='<path d="M'+x+' '+y+'L'+a+' '+b+'" stroke="'+color+'" stroke-width="'+width+'"/>'}
+function dot(x,y,a,b,color){s+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+a+'" ry="'+b+'" fill="'+color+'"/>'}
+function t(x,y,str,color='white'){s+='<text x="'+x+'" y="'+y+'" fill="'+color+'" text-anchor="middle" font-size="15">'+str+'</text>'}
+for(let j=0;j<80;j++)dot(j*137%400,j*j*17%232,1,1,'#ffffff30')
+if(i==0){for(let x of [65,335]){let a=x==65||v?w:'#72cfff';for(let z=6;z>0;z--)dot(x,112,z*17,z*17,a+'0d');dot(x,112,22,22,a);t(x,117,x==65||v?'+Q':'−Q','#102837')}
+for(let j of [0,1]){let y=86+54*j,h=j&&v?-1:1,x=200+52*h,a=j?'#92cdff':w;line(200,y,x,y,a,3);for(let z of [-7,7])line(x,y,x-10*h,y+z,a,3);t(176,y+5,j?'E₂':'E₁',a)}t(200,118,'• P');t(200,205,v?'E = 0     ·     φ > 0':'E →     ·     φ = 0',c);r='两支箭头分别表示左右电荷在 P 产生的场强。取无穷远电势为零。'}
+if(i==1){line(18,116,382,116,'#ffffff50');line(200,12,200,220,'#ffffff50');s+='<ellipse cx="200" cy="116" rx="150" ry="75" fill="none" stroke="#aeabff" stroke-width="2"/>'
+for(let j of [15,40,70,105,145,165,v]){let x=150*Math.cos(j*Math.PI/180),y=75*Math.sin(j*Math.PI/180);line(200+x,116-y,200-x,116+y,j==v?c:'#ffffff30');if(j==v)for(let z of [-1,1]){let a=200+x*z,b=116-y*z;line(50,116,a,b,w);dot(a,b,4,4,c);t(a,b-z*12,z==1?'M':'N')}}t(35,121,'B');t(201,109,'O');dot(200,116,4,4,w);r='kBM ≈ '+(-.5*Math.tan(v*Math.PI/360)).toFixed(3)+'　 kBN ≈ '+(.5/Math.tan(v*Math.PI/360)).toFixed(3)}
+if(i==2){for(let x of [110,290]){let a=x==290||v==2?'#bb5437':v?'#839b85':'white';s+='<rect x="'+(x-48)+'" y="38" width="96" height="147" rx="14" fill="#ffffff12" stroke="#dddaed"/><rect x="'+(x-46)+'" y="80" width="92" height="95" fill="#aad9ff25"/>';for(let j=0;j<115;j++)dot(x+j*37%81-40,177-j*j%29,6,5,a);t(x,65,x==110?'Fe²⁺':'Fe³⁺');t(x,211,x==290||v==2?'红褐色':v?'灰绿色':'白色')}r=['先比较两杯刚生成的沉淀。','左杯开始被空气中的氧气氧化。','两杯最终都含 Fe(OH)₃ 沉淀。'][v]}
+if(i==3){dot(200,216,280,69,'#79543d');dot(200,177,41,22,w);if(!v){s+='<path d="M200 180 Q180 120 209 74" fill="none" stroke="#b3e484" stroke-width="7"/>';for(let z of [-1,1])s+='<ellipse cx="'+(200+z*34)+'" cy="'+(85-z*23)+'" rx="46" ry="19" transform="rotate('+(-z*33)+' '+(200+z*34)+' '+(85-z*23)+')" fill="#88dd93"/>';line(200,192,213,225,'white',3)}else t(230,123,'Z  z  z',w);t(67,38,v?'维持休眠':'促进萌发',c);r=v?'脱落酸有助于维持种子休眠。':'赤霉素能促进部分休眠种子萌发。'}
+$('scene').innerHTML=s;$('read').innerText=r}
+// start
+
+const lessons=[
+[['把 P 当成一颗小正电荷','左边的正电荷排斥它，右边的负电荷吸引它。用手分别指一指这两个方向。'],['场强看方向','两股作用都向右。每份场强大小为 kQ/r²，合起来就是 2kQ/r²。'],['电势看正负','同一个 P 点，电势是 kQ/r 加上 −kQ/r，正好为零。零电势处的正电荷仍会受力。'],['换掉右边的电荷','两边都排斥 P 处的正电荷，力等大反向。电势却是两份正值相加。']],
+[['先找一个容易算的位置','点「移到顶端」。此时 M 在正上方。若 N 在正下方，从 B 出发的两条线，水平都走 a，竖直分别走 b 和 −b。'],['为什么要平方？','斜率 = 竖直变化 ÷ 水平变化。两条斜率是 b/a 和 −b/a，相乘得到 −b²/a²。注意 y 对应的 b 在分子。'],['换到斜着的位置，乘积还成立吗？','设 M=(x,y)，先猜对面的点 D=(−x,−y)。从 B=(−a,0) 出发，去 M 横走 a+x，去 D 横走 a−x。两条斜率相乘得到 −y²/(a²−x²)。'],['用椭圆方程消掉 x','由 x²/a² + y²/b² = 1，得 y² = b²(a²−x²)/a²。代入上一步，约去 a²−x²，恰好得到 −b²/a²。这里排除左右顶点。'],['为什么 N 一定就是 D？','固定 M，乘积已知，另一条斜率只能是乘积除以 kBM。刚才算出 BD 恰好符合，所以 BN 和 BD 是同一直线。它与椭圆除 B 外只有一个交点，N 就是 D。于是 MN 的中点是 O。']],
+[['先看铁的价态','Fe²⁺ 带两个正电荷，需要两个 OH⁻ 配平。Fe³⁺ 需要三个。先写出两种沉淀的化学式。'],['把时间停在刚生成时','Fe(OH)₂ 是白色，Fe(OH)₃ 是红褐色。题目里的“直接”要求你看这一刻。'],['沿时间往后看','空气中的氧气把二价铁氧化成三价铁。左杯白色沉淀迅速变灰绿色，最终也变红褐色。'],['倒过来想怎样保留白色','氧气既可能来自空气，也可能已溶在水里。要减慢氧化，两条来源都要考虑。']],
+[['分清休眠与缺水','即使水、氧气和温度适宜，有些活种子依然不萌发，这就是我们要讨论的休眠。'],['观察两种信号','赤霉素能促进部分种子解除休眠。脱落酸有助于维持休眠。来回切换，看看哪种信号让胚根伸出。'],['从种子转到叶片','干旱时，叶片需要减少蒸腾失水。气孔像水蒸气离开的通道，缩小开口就能减少损失。'],['把两个场景连起来','脱落酸既能维持种子休眠，也能促进气孔关闭。记住同一种激素在不同器官上的两种作用。']]]
+let step=0,trail=true,show=false
+const oldAsk=ask,oldDraw=draw,oldAnswer=answer
+document.querySelector('aside').insertAdjacentHTML('beforeend','<button id=unsure onclick="teach(0)">？　不知道，带我推一遍</button><div id=guide></div>')
+document.querySelector('article').insertAdjacentHTML('beforeend','<div id=tools></div>')
+ask=function(){oldAsk();show=false;$('guide').innerHTML='';$('unsure').hidden=false
+if(i==1){$('hint').innerText=q?'椭圆 x²/9 + y²/4 = 1。B 是左顶点，MN 过中心。找两条橙线的斜率积。':'椭圆 x²/4 + y² = 1。B 是左顶点，橙线斜率积为 −1/4。拖动 M 看青色弦。';$('quest').innerText=q?'椭圆 x²/9 + y²/4 = 1，B 为左顶点，MN 过中心且不水平。kBM · kBN 等于多少？':data[1][3]}
+$('tools').innerHTML=i==1?'<button onclick="move(90)">移到顶端</button> <button onclick="trail=!trail;draw()">开关弦轨迹</button> <button onclick="show=!show;draw()">查看乘积</button>':''
+draw()}
+function teach(n){if(fast){fast=false;render()}step=n;let a=lessons[i].slice(),m=i==1
+if(m)a.splice(2,0,q?['代入新椭圆','横半轴 a=3，纵半轴 b=2。顶端两条斜率为 2/3 和 −2/3，积为 −4/9。选 −9/4 就把横、纵颠倒了。']:['回到这道题','横半轴 a=2，纵半轴 b=1。顶端算出的乘积是 −1/4，正好符合题设。但只试一个位置还不能证明。'])
+else a=q?a.slice(-2):a.slice(0,i==0?3:2)
+if(i==0&&q)a[0]=['从上题出发','上题中电势抵消，因为电荷异号。现在把右边也改成正电荷，再分别判断力和电势。']
+if(m)move(n<3?90:42)
+else{v=i==0?q:i==2?(q?2:0):q;draw()}
+$('guide').innerHTML='<small>随堂推演　'+(n+1)+' / '+a.length+'</small><h3>'+a[n][0]+'</h3>'+a[n][1]+'<div class=row>'+(n?'<button onclick="teach('+(n-1)+')">上一步</button>':'')+(n<a.length-1?'<button class=on onclick="teach('+(n+1)+')">下一步 →</button>':'<button class=on onclick="ask();$(\'quest\').scrollIntoView({block:\'center\'})">自己再试</button>')+'</div>'
+$('guide').scrollIntoView({block:'nearest'})}
+answer=function(j){$('guide').innerHTML='';oldAnswer(j);if(i==1&&q&&j!=0)$('out').firstChild.textContent=j==2?'你把横向和纵向放反了。移到顶端，从 B 到 M 向右走 3，向上走 2。斜率是哪个数除以哪个数？':'你算出了一条斜率的大小。另一条斜率符号相反，还要把两条相乘。'}
+function move(x){v=x;$('controls').firstChild.value=x;draw()}
+draw=function(){if(i!=1)return oldDraw()
+let a=q?3:2,b=q?2:1,h=138*b/a,u=v*Math.PI/180,k=-b/a*Math.tan(u/2),l=b/a/Math.tan(u/2),s='<rect width="400" height="232" fill="#171939"/>'
+function path(d,c,w=1){s+='<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>'}
+for(let x=0;x<401;x+=20)path('M'+x+' 0v232M0 '+x+'h400','#ffffff09')
+path('M18 116H382M200 8V225','#ffffff55')
+s+='<ellipse cx="200" cy="116" rx="138" ry="'+h+'" stroke="#b7b4ff" stroke-width="2" fill="#868aff14"/>'
+for(let z of [...(trail?[.25,.6,1,1.6,2,2.6]:[]),u]){let x=138*Math.cos(z),y=h*Math.sin(z);path('M'+(200+x)+' '+(116-y)+'L'+(200-x)+' '+(116+y),z==u?'#55f5d0':'#ffffff30',z==u?3:1)}
+function label(x,y,n,dx,dy){s+='<circle cx="'+x+'" cy="'+y+'" r="5" fill="#81ffdc"/><text x="'+(x+dx)+'" y="'+(y+dy)+'" font-size="14" fill="white">'+n+'</text>'}
+for(let z of [1,-1]){let x=200+138*z*Math.cos(u),y=116-h*z*Math.sin(u);path('M62 116L'+x+' '+y,'#ffc37c',2);label(x,y,z==1?'M':'N',6,z==1?-7:16)}
+label(62,116,'B',-20,5);label(200,116,'O',7,-7)
+$('scene').innerHTML=s;$('read').innerText='kBM  '+k.toFixed(3)+'　 kBN  '+l.toFixed(3)+(show?'　积 = −'+b*b+'/'+(a*a):'')}
+let svg=$('scene');function drag(e){if(i!=1)return;let p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());move(Math.max(4,Math.min(176,Math.round(Math.atan2(Math.abs(116-p.y)*(q?1.5:2),p.x-200)*180/Math.PI))))}
+svg.onpointerdown=e=>{svg.setPointerCapture(e.pointerId);drag(e)};svg.onpointermove=e=>{if(svg.hasPointerCapture(e.pointerId))drag(e)}
+go(1)
+</script>
+<style>
+body{background:radial-gradient(ellipse at top left,#dce4fd,transparent 55%),#f2f4fb;color:#222846;min-height:100vh}main{max-width:1150px}header{padding:12px 2px}article,aside{box-shadow:0 10px 35px #20265a0c;border:1px solid #fff}article{background:linear-gradient(145deg,#292d5e,#161937);color:white}article small{color:#bcbcff}article button{color:#292d5e;font-size:14px;padding:10px}button.on{background:#5652cb;color:white}input{accent-color:#817cff}#read{background:#ffffff10;border-radius:12px;padding:12px;font-variant-numeric:tabular-nums}#scene{touch-action:pan-y}article:has(input) svg{touch-action:none;cursor:grab}#guide:not(:empty){background:#eeedff;border-radius:16px;padding:15px;line-height:1.85}h3{margin:6px 0}#unsure{color:#5148c4;border:1px dashed #9992ff;text-align:center;background:#f7f6ff}#tools{display:flex;gap:6px;flex-wrap:wrap}#tools button{flex:auto}#guide button{text-align:center}#guide small{color:#5652cb}button:active{transform:scale(.98)}@media(min-width:721px){article{align-self:start;position:sticky;top:10px}section{grid-template-columns:1.35fr 1fr}}
+</style></html>
